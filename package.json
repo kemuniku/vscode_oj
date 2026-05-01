@@ -1,0 +1,136 @@
+{
+  "name": "vscode-oj-runner",
+  "displayName": "OJ Runner",
+  "description": "View online-judge-tools test cases and run oj from a dedicated VS Code tab.",
+  "version": "0.0.1",
+  "publisher": "local",
+  "engines": {
+    "vscode": "^1.74.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onCommand:ojRunner.openPanel",
+    "onCommand:ojRunner.runTests",
+    "onCommand:ojRunner.refresh"
+  ],
+  "main": "./src/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "ojRunner.openPanel",
+        "title": "OJ Runner: Open Test Panel",
+        "category": "OJ Runner"
+      },
+      {
+        "command": "ojRunner.runTests",
+        "title": "OJ Runner: Run Tests",
+        "category": "OJ Runner"
+      },
+      {
+        "command": "ojRunner.refresh",
+        "title": "OJ Runner: Refresh Test Cases",
+        "category": "OJ Runner"
+      }
+    ],
+    "configuration": {
+      "title": "OJ Runner",
+      "properties": {
+        "ojRunner.testDirectoryName": {
+          "type": "string",
+          "default": "test",
+          "description": "Directory name where online-judge-tools stores sample cases."
+        },
+        "ojRunner.ojExecutable": {
+          "type": "string",
+          "default": "oj",
+          "description": "Executable name or path for online-judge-tools."
+        },
+        "ojRunner.runThroughShell": {
+          "type": "boolean",
+          "default": true,
+          "description": "Run oj through the user's shell on macOS and Linux so PATH from shell startup files is available."
+        },
+        "ojRunner.shellPath": {
+          "type": "string",
+          "default": "",
+          "description": "Shell path used when ojRunner.runThroughShell is enabled. Empty means $SHELL or /bin/bash."
+        },
+        "ojRunner.shellArgs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "-lc"
+          ],
+          "description": "Shell arguments used before the command when ojRunner.runThroughShell is enabled. The default -lc avoids interactive-shell job control warnings; OJ Runner additionally sources ~/.bashrc or ~/.zshrc for bash/zsh."
+        },
+        "ojRunner.errorJudgeEnabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "Enable `oj t -e` by default."
+        },
+        "ojRunner.errorTolerance": {
+          "type": "string",
+          "default": "1e-6",
+          "description": "Default absolute or relative error tolerance passed to `oj t -e`."
+        },
+        "ojRunner.ignoreSpacesEnabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "Enable `oj t -S` by default to ignore spaces when comparing outputs."
+        },
+        "ojRunner.tleLimit": {
+          "type": "string",
+          "default": "2",
+          "description": "Default seconds passed to `oj t --tle`."
+        },
+        "ojRunner.mleLimit": {
+          "type": "string",
+          "default": "1024",
+          "description": "Default megabytes passed to `oj t --mle`."
+        },
+        "ojRunner.commandTemplates": {
+          "type": "object",
+          "default": {
+            "cpp": "g++ -std=gnu++17 -O2 -Wall \"${file}\" -o \"${fileDir}/a.out\" && \"${fileDir}/a.out\"",
+            "cc": "gcc -O2 -Wall \"${file}\" -o \"${fileDir}/a.out\" && \"${fileDir}/a.out\"",
+            "c": "gcc -O2 -Wall \"${file}\" -o \"${fileDir}/a.out\" && \"${fileDir}/a.out\"",
+            "py": "python3 \"${file}\"",
+            "js": "node \"${file}\"",
+            "ts": "npx ts-node \"${file}\"",
+            "rs": "rustc \"${file}\" -O -o \"${fileDir}/a.out\" && \"${fileDir}/a.out\"",
+            "go": "go run \"${file}\"",
+            "nim": "nim c -r --hints:off -d:debug \"${file}\"",
+            "java": "javac \"${file}\" && java -cp \"${fileDir}\" \"${fileBasenameNoExt}\""
+          },
+          "description": "Language-specific commands passed to `oj t -c`. Keys are file extensions without a dot. Available variables: ${file}, ${fileDir}, ${fileBasename}, ${fileBasenameNoExt}, ${workspaceFolder}."
+        }
+      }
+    },
+    "menus": {
+      "editor/title": [
+        {
+          "command": "ojRunner.openPanel",
+          "group": "navigation@100"
+        },
+        {
+          "command": "ojRunner.runTests",
+          "group": "navigation@101"
+        }
+      ],
+      "editor/context": [
+        {
+          "command": "ojRunner.openPanel",
+          "group": "navigation"
+        },
+        {
+          "command": "ojRunner.runTests",
+          "group": "navigation"
+        }
+      ]
+    }
+  }
+}
