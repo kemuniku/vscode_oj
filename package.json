@@ -13,11 +13,39 @@
   "activationEvents": [
     "onCommand:ojRunner.openPanel",
     "onCommand:ojRunner.runTests",
-    "onCommand:ojRunner.refresh"
+    "onCommand:ojRunner.runRandomTests",
+    "onCommand:ojRunner.showTests",
+    "onCommand:ojRunner.showRandom",
+    "onCommand:ojRunner.showRun",
+    "onCommand:ojRunner.refresh",
+    "onCommand:ojRunner.toggleNimRelease",
+    "onCommand:ojRunner.toggleCppFast"
   ],
   "main": "./src/extension.js",
+  "scripts": {
+    "test": "node --test test/oj-output.test.js test/run-terminal.test.js test/cpp-includes.test.js",
+    "test:webview": "node --test test/webview-scroll.test.js test/webview-terminal.test.js"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  },
   "contributes": {
     "commands": [
+      {
+        "command": "ojRunner.showTests",
+        "title": "OJ Runner: Show Tests Mode",
+        "category": "OJ Runner"
+      },
+      {
+        "command": "ojRunner.showRandom",
+        "title": "OJ Runner: Show Random Mode",
+        "category": "OJ Runner"
+      },
+      {
+        "command": "ojRunner.showRun",
+        "title": "OJ Runner: Show Terminal Mode",
+        "category": "OJ Runner"
+      },
       {
         "command": "ojRunner.openPanel",
         "title": "OJ Runner: Open Test Panel",
@@ -29,14 +57,68 @@
         "category": "OJ Runner"
       },
       {
+        "command": "ojRunner.runRandomTests",
+        "title": "OJ Runner: Run Random Tests",
+        "category": "OJ Runner"
+      },
+      {
         "command": "ojRunner.refresh",
         "title": "OJ Runner: Refresh Test Cases",
         "category": "OJ Runner"
+      },
+      {
+        "command": "ojRunner.toggleNimRelease",
+        "title": "OJ Runner: Toggle Nim Release",
+        "category": "OJ Runner"
+      },
+      {
+        "command": "ojRunner.toggleCppFast",
+        "title": "OJ Runner: Toggle C++ Fast Mode",
+        "category": "OJ Runner"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "ojRunner.showTests",
+        "key": "ctrl+alt+shift+1",
+        "mac": "cmd+alt+shift+1",
+        "when": "editorTextFocus || activeWebviewPanelId == 'ojRunner'"
+      },
+      {
+        "command": "ojRunner.showRandom",
+        "key": "ctrl+alt+shift+2",
+        "mac": "cmd+alt+shift+2",
+        "when": "editorTextFocus || activeWebviewPanelId == 'ojRunner'"
+      },
+      {
+        "command": "ojRunner.showRun",
+        "key": "ctrl+alt+shift+3",
+        "mac": "cmd+alt+shift+3",
+        "when": "editorTextFocus || activeWebviewPanelId == 'ojRunner'"
+      },
+      {
+        "command": "ojRunner.toggleNimRelease",
+        "key": "ctrl+alt+shift+4",
+        "mac": "cmd+alt+shift+4",
+        "when": "(editorTextFocus && editorLangId == nim) || activeWebviewPanelId == 'ojRunner'"
+      },
+      {
+        "command": "ojRunner.toggleCppFast",
+        "key": "ctrl+alt+shift+5",
+        "mac": "cmd+alt+shift+5",
+        "when": "(editorTextFocus && editorLangId == cpp) || activeWebviewPanelId == 'ojRunner'"
       }
     ],
     "configuration": {
       "title": "OJ Runner",
       "properties": {
+        "ojRunner.terminalIdleTimeoutMinutes": {
+          "type": "number",
+          "default": 10,
+          "minimum": 0,
+          "maximum": 1440,
+          "description": "Stop an embedded terminal after it has been hidden for this many minutes. Visible terminals in Terminal mode are kept running. Recent output is saved. Set to 0 to disable automatic stopping."
+        },
         "ojRunner.testDirectoryName": {
           "type": "string",
           "default": "test",
@@ -92,6 +174,14 @@
           "default": "1024",
           "description": "Default megabytes passed to `oj t --mle`."
         },
+        "ojRunner.cppExtraCompileFlags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "Extra arguments appended to the cached C++ g++ compile command. Each item is one compiler argument. Useful for include paths such as -I/path/to/ac-library. Supports ${file}, ${fileDir}, ${fileBasename}, ${fileBasenameNoExt}, and ${workspaceFolder}."
+        },
         "ojRunner.commandTemplates": {
           "type": "object",
           "default": {
@@ -103,10 +193,20 @@
             "ts": "npx ts-node \"${file}\"",
             "rs": "rustc \"${file}\" -O -o \"${fileDir}/a.out\" && \"${fileDir}/a.out\"",
             "go": "go run \"${file}\"",
-            "nim": "nim c -r --hints:off -d:debug \"${file}\"",
+            "nim": "nim cpp -r --hints:off -d:debug \"${file}\"",
             "java": "javac \"${file}\" && java -cp \"${fileDir}\" \"${fileBasenameNoExt}\""
           },
           "description": "Language-specific commands passed to `oj t -c`. Keys are file extensions without a dot. Available variables: ${file}, ${fileDir}, ${fileBasename}, ${fileBasenameNoExt}, ${workspaceFolder}."
+        },
+        "ojRunner.cppUseIncludePath": {
+          "type": "boolean",
+          "default": true,
+          "description": "Add C/C++ includePath settings to C++ compilation as -I arguments."
+        },
+        "ojRunner.cppConfigurationName": {
+          "type": "string",
+          "default": "",
+          "description": "Configuration name to read from c_cpp_properties.json. Empty selects Linux, Mac, or Win32 for the current platform, then the first configuration. Independent of the C/C++ status bar selection."
         }
       }
     },
@@ -119,6 +219,10 @@
         {
           "command": "ojRunner.runTests",
           "group": "navigation@101"
+        },
+        {
+          "command": "ojRunner.runRandomTests",
+          "group": "navigation@102"
         }
       ],
       "editor/context": [
@@ -128,6 +232,10 @@
         },
         {
           "command": "ojRunner.runTests",
+          "group": "navigation"
+        },
+        {
+          "command": "ojRunner.runRandomTests",
           "group": "navigation"
         }
       ]
